@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sort It! Recycling Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fdf8ee;--ink:#213b44;--card:#fff;--line:#bfe0d8;--soft:#e3f2ea;--ok:#2e8b57;--bad:#c2410c;--teal:#80c8bc;--blue:#8ec1ec;--amber:#ebba5f;--purple:#a79fe3;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17262c;--ink:#f3efe3;--card:#22373f;--line:#3d6068;--soft:#2b4650;--ok:#6fd49a;--bad:#ffa670;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17262c;--ink:#f3efe3;--card:#22373f;--line:#3d6068;--soft:#2b4650;--ok:#6fd49a;--bad:#ffa670;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2","Trebuchet MS",Verdana,sans-serif;font-weight:500;font-size:20px;border-top:12px solid var(--teal)}
+main{max-width:980px;margin:0 auto;padding:18px 18px 40px}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:4px 0 6px;font-weight:800}
+.tag{font-weight:800;font-size:18px;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:14px;padding:10px 26px;font-weight:700;font-size:22px}
+.btn:focus-visible,.item:focus-visible,.bin:focus-visible,input:focus-visible{outline:4px solid #f59e0b;outline-offset:3px}
+.hide{display:none!important}
+input{font:inherit;font-size:22px;padding:10px 14px;border:3px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(360px,100%)}
+.intro{display:grid;gap:14px;justify-items:start;margin-top:18px}
+.steps{margin:0;padding-left:26px;line-height:1.5}
+#msg{min-height:64px;margin:10px 0 16px;padding:10px 16px;border-radius:16px;background:var(--soft);border:3px solid var(--line);font-size:21px;display:flex;align-items:center;gap:10px}
+#msg.ok{border-color:var(--ok)}#msg.no{border-color:var(--bad)}
+.prog{font-weight:700}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.item{background:var(--card);border:3px solid var(--line);border-radius:26px;padding:8px;text-align:center;touch-action:manipulation}
+.item .pic{background:var(--soft);border:3px solid var(--line);border-radius:18px;height:96px;display:grid;place-items:center}
+.item .pic svg{height:74px;width:auto}
+.item .name{margin-top:6px;background:var(--soft);border-radius:10px;font-weight:700;font-size:19px;padding:2px 4px}
+.item.sel{border-color:#f59e0b;box-shadow:0 0 0 5px #f59e0b55;transform:translateY(-3px)}
+.item.done{opacity:.35;pointer-events:none}
+.item.done .name::after{content:" ✓"}
+.bins{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:30px}
+.bin{border:0;padding:0;background:none;position:relative}
+.bin .lid{height:20px;background:#213b44;border-radius:6px;margin:0 -6px;position:relative;z-index:1}
+.bin .body{margin-top:-6px;border-radius:0 0 34px 34px;padding:22px 4px 14px;display:grid;justify-items:center;gap:6px;color:#213b44;font-weight:800;font-size:clamp(20px,3.6vw,30px);box-shadow:0 4px 8px #0003;min-height:150px;align-content:space-between;border-radius:30px}
+.bin .rc{font-size:clamp(30px,6vw,52px)}
+.bin.over .body,.bin:hover .body{transform:translateY(-4px);filter:brightness(1.06)}
+.shake{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+/* result */
+.stats{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.stat{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:6px 18px;text-align:center}
+.stat b{display:block;font-size:34px;line-height:1.1}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:18px;background:var(--card)}
+th,td{border:2px solid var(--line);padding:6px 10px;text-align:left}
+th{background:var(--soft)}
+td.y{color:var(--ok);font-weight:800}td.n{color:var(--bad);font-weight:800}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn.alt{background:var(--soft);color:var(--ink);border:3px solid var(--line)}
+@media (max-width:640px){.items{grid-template-columns:repeat(2,1fr)}.bins{grid-template-columns:repeat(2,1fr)}body{font-size:18px}}
+@media print{.row{display:none}body{border:0}}
+</style>
+</head>
+<body>
+<main>
+
+<section id="start">
+  <p class="tag">SORT IT!</p>
+  <h1>Four recycling bins</h1>
+  <div class="intro">
+    <ol class="steps">
+      <li>Pick an item.</li>
+      <li>Pick the right bin.</li>
+      <li>Sort all 6 items!</li>
+    </ol>
+    <label for="nm">What is your group number?</label>
+    <input id="nm" maxlength="2" inputmode="numeric" autocomplete="off" placeholder="Group number">
+    <p id="err" class="hide" style="margin:0;color:var(--bad);font-weight:700">Please type your group number.</p>
+    <button class="btn" id="go">Start</button>
+  </div>
+</section>
+
+<section id="game" class="hide">
+  <p class="tag">SORT IT!</p>
+  <h1>Four recycling bins</h1>
+  <div id="msg" aria-live="polite"></div>
+  <p class="prog" id="prog"></p>
+  <div class="items" id="items"></div>
+  <div class="bins" id="bins"></div>
+</section>
+
+<section id="result" class="hide">
+  <p class="tag">SORT IT!</p>
+  <h1>Great job, Group <span id="rn"></span>!</h1>
+  <div class="stats" id="stats"></div>
+  <h2>My answers</h2>
+  <div class="wrap">
+    <table>
+      <thead><tr><th>#</th><th>Time</th><th>Item</th><th>My bin</th><th>Result</th></tr></thead>
+      <tbody id="log"></tbody>
+    </table>
+  </div>
+  <div class="row">
+    <button class="btn" id="print">Print</button>
+    <button class="btn alt" id="again">Play again</button>
+  </div>
+</section>
+
+</main>
+<script>
+var BINS=[
+ {id:"paper",label:"Paper",c:"#80c8bc"},
+ {id:"plastic",label:"Plastic",c:"#8ec1ec"},
+ {id:"metal",label:"Metal",c:"#ebba5f"},
+ {id:"glass",label:"Glass",c:"#a79fe3"}
+];
+var S=function(b){return '<svg viewBox="0 0 70 90" aria-hidden="true">'+b+'</svg>'};
+var ITEMS=[
+ {id:"bottle",name:"Plastic bottle",bin:"plastic",art:S('<rect x="24" y="4" width="22" height="9" rx="2" fill="#4a8ab5"/><rect x="26" y="12" width="18" height="10" fill="#a6d8f2"/><rect x="14" y="20" width="42" height="64" rx="14" fill="#a6d8f2" stroke="#4a8ab5" stroke-width="3"/><rect x="16" y="44" width="38" height="16" fill="#f6e8b8"/>'),
+  hints:["Look at what it is made of. It is light and soft. You can squeeze it.","It is not hard like a can. It is clear and bendy. Water bottles are made of this."]},
+ {id:"paper",name:"Paper",bin:"paper",art:S('<rect x="8" y="10" width="38" height="52" rx="3" fill="#fff" stroke="#4a8ab5" stroke-width="3"/><rect x="16" y="18" width="38" height="52" rx="3" fill="#fff" stroke="#4a8ab5" stroke-width="3"/><rect x="24" y="26" width="38" height="52" rx="3" fill="#fff" stroke="#4a8ab5" stroke-width="3"/><path d="M32 40h22M32 50h22M32 60h22" stroke="#9cc3dc" stroke-width="3"/>'),
+  hints:["You can write and draw on it. It comes from trees.","It is thin. You can tear it with your hands. Books and notebooks are made of this."]},
+ {id:"can",name:"Metal can",bin:"metal",art:S('<rect x="14" y="14" width="42" height="62" rx="6" fill="#ebb55f" stroke="#b9772a" stroke-width="3"/><ellipse cx="35" cy="14" rx="21" ry="6" fill="#d5dbe0" stroke="#9aa6b0" stroke-width="2"/><ellipse cx="35" cy="76" rx="21" ry="6" fill="#d5dbe0" stroke="#9aa6b0" stroke-width="2"/><circle cx="35" cy="42" r="8" fill="#fff2cf"/>'),
+  hints:["It is hard and shiny. It is strong. A magnet can stick to it.","Soup and fish come in it. It is cold and hard. It goes clang when you drop it!"]},
+ {id:"box",name:"Paper box",bin:"paper",art:S('<path d="M35 20 62 33v30L35 76 8 63V33z" fill="#c99a6b"/><path d="M35 20 62 33 35 46 8 33z" fill="#dcb88a"/><path d="M35 46v30L8 63V33z" fill="#deb888"/><path d="M35 46v30l27-13V33z" fill="#b38660"/>'),
+  hints:["It is brown. It is made from trees.","It is like paper, but thicker. You can fold it flat."]},
+ {id:"jar",name:"Glass jar",bin:"glass",art:S('<rect x="16" y="6" width="38" height="14" rx="4" fill="#8e9db8" stroke="#6b7a96" stroke-width="2"/><rect x="10" y="20" width="50" height="62" rx="16" fill="#bfe6d9" stroke="#4f9b8c" stroke-width="3"/><rect x="19" y="40" width="32" height="20" rx="4" fill="#f6e8b0"/>'),
+  hints:["You can see through it. It is hard. Be careful, it can break!","If you drop it, it goes crash! It is made from sand."]},
+ {id:"cup",name:"Plastic cup",bin:"plastic",art:S('<path d="M12 22h46l-6 58H18z" fill="#e1b4d6"/><rect x="10" y="18" width="50" height="6" fill="#b06aa5"/><path d="M28 38h14" stroke="#fff" stroke-width="3"/>'),
+  hints:["It is light and bendy. It does not come from trees.","It is made of the same stuff as a water bottle. You can squeeze it a little."]}
+];
+var $=function(i){return document.getElementById(i)};
+var sel,done,wrong,log,studentName,dragId;
+
+function show(id){["start","game","result"].forEach(function(s){$(s).classList.toggle("hide",s!==id)});window.scrollTo(0,0)}
+function msg(t,cls){var m=$("msg");m.className=cls||"";m.textContent=t}
+function itemById(id){return ITEMS.filter(function(i){return i.id===id})[0]}
+function binLabel(id){return BINS.filter(function(b){return b.id===id})[0].label}
+
+function build(){
+  $("items").innerHTML=ITEMS.map(function(it,i){
+    return '<button class="item" data-id="'+it.id+'" draggable="true">'+
+      '<div class="pic">'+it.art+'</div><div class="name">'+(i+1)+'. '+it.name+'</div></button>'}).join("");
+  $("bins").innerHTML=BINS.map(function(b){
+    return '<button class="bin" data-id="'+b.id+'"><div class="lid"></div><div class="body" style="background:'+b.c+'"><span class="rc">♻️</span><span>'+b.label+'</span></div></button>'}).join("");
+  document.querySelectorAll(".item").forEach(function(el){
+    el.onclick=function(){pick(el.dataset.id)};
+    el.ondragstart=function(e){dragId=el.dataset.id;pick(dragId);e.dataTransfer.setData("text/plain",dragId)};
+  });
+  document.querySelectorAll(".bin").forEach(function(el){
+    el.onclick=function(){choose(el.dataset.id)};
+    el.ondragover=function(e){e.preventDefault();el.classList.add("over")};
+    el.ondragleave=function(){el.classList.remove("over")};
+    el.ondrop=function(e){e.preventDefault();el.classList.remove("over");if(dragId)pick(dragId);choose(el.dataset.id)};
+  });
+}
+function prog(){$("prog").textContent="Sorted: "+Object.keys(done).length+" / 6"}
+function pick(id){
+  if(done[id])return;
+  sel=id;
+  document.querySelectorAll(".item").forEach(function(el){el.classList.toggle("sel",el.dataset.id===id)});
+  msg("Where does the "+itemById(id).name.toLowerCase()+" go? Pick a bin.");
+}
+function now(){var d=new Date();return d.toTimeString().slice(0,8)}
+function choose(binId){
+  if(!sel){msg("First, pick an item!");return}
+  var it=itemById(sel),ok=it.bin===binId;
+  log.push({n:log.length+1,t:now(),item:it.name,bin:binLabel(binId),ok:ok});
+  if(ok){
+    done[sel]=1;
+    document.querySelector('.item[data-id="'+sel+'"]').classList.remove("sel");
+    document.querySelector('.item[data-id="'+sel+'"]').classList.add("done");
+    msg("Yes! The "+it.name.toLowerCase()+" goes in the "+binLabel(binId).toLowerCase()+" bin. Great!","ok");
+    sel=null;prog();
+    if(Object.keys(done).length===6)setTimeout(finish,1400);
+  }else{
+    wrong[it.id]=(wrong[it.id]||0)+1;
+    var h=it.hints[Math.min(wrong[it.id]-1,it.hints.length-1)];
+    msg("Not this bin. Try again! Hint: "+h,"no");
+    var el=document.querySelector('.bin[data-id="'+binId+'"]');
+    el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake");
+  }
+}
+function finish(){
+  var bad=log.filter(function(l){return !l.ok}).length;
+  $("rn").textContent=studentName;
+  var nowD=new Date();var d=nowD.toLocaleDateString("en-US",{year:"numeric",month:"short",day:"numeric"});var tm=nowD.toTimeString().slice(0,8);
+  $("stats").innerHTML=[["Group",studentName],["Finished date",d],["Finished time",tm],["Items sorted","6 / 6"],["All tries",log.length],["Try-again times",bad]].map(function(s){
+    return '<div class="stat">'+s[0]+'<b>'+s[1]+'</b></div>'}).join("");
+  $("log").innerHTML=log.map(function(l){
+    return '<tr><td>'+l.n+'</td><td>'+l.t+'</td><td>'+l.item+'</td><td>'+l.bin+'</td><td class="'+(l.ok?'y':'n')+'">'+(l.ok?'✓ Correct':'✗ Try again')+'</td></tr>'}).join("");
+  show("result");
+}
+function esc(s){return s.replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function start(){
+  var v=$("nm").value.trim();
+  if(!v){$("err").classList.remove("hide");$("nm").focus();return}
+  $("err").classList.add("hide");
+  studentName=esc(v);
+  sel=null;done={};wrong={};log=[];
+  build();prog();msg("Pick an item. Then pick a bin.");show("game");
+}
+$("go").onclick=start;
+$("nm").onkeydown=function(e){if(e.key==="Enter")start()};
+$("again").onclick=function(){show("start")};
+$("print").onclick=function(){window.print()};
+</script>
+</body>
+</html>
